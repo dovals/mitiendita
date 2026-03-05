@@ -1,0 +1,2 @@
+RewriteEngine On
+RewriteRule ^p/([0-9]+)$ producto.php?id=$1 [L,QSA]
