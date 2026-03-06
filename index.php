@@ -181,22 +181,41 @@ document.getElementById('aplicarFiltro').addEventListener('click', function(){
     sidebar.classList.remove('active');
 });
 
-// Scroll infinito
+// ✅ Scroll infinito FIX
 let offset = <?= $limit ?>;
 let loading = false;
+let noMoreProducts = false; // ⭐ NUEVO
 
 window.addEventListener('scroll', () => {
-    if(loading) return;
-    if(window.innerHeight + window.scrollY >= document.body.offsetHeight - 200){
+    if (loading || noMoreProducts) return; // ⭐ CLAVE
+
+    if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 200) {
         loading = true;
         document.getElementById('loader').style.display = "block";
-        fetch('cargar_productos.php?offset=' + offset)
+
+        fetch('cargar_productos_vendedor.php?slug=<?= urlencode($slug) ?>&offset=' + offset)
             .then(res => res.text())
             .then(data => {
-                if(data.trim() !== ""){
-                    document.getElementById('productosContainer').insertAdjacentHTML('beforeend', data);
-                    offset += <?= $limit ?>;
+
+                // 🚨 NO HAY MÁS PRODUCTOS
+                if (data.trim() === "") {
+                    console.log("No hay más productos");
+                    noMoreProducts = true; // ⭐ DETENER SCROLL
+                    return;
                 }
+
+                document.getElementById('productosContainer')
+                    .insertAdjacentHTML('beforeend', data);
+
+                offset += <?= $limit ?>;
+
+                // ⚠️ solo si existe esta función
+                if (typeof filtrarProductos === "function") {
+                    filtrarProductos();
+                }
+            })
+            .catch(err => console.error("Error scroll:", err))
+            .finally(() => {
                 loading = false;
                 document.getElementById('loader').style.display = "none";
             });
@@ -240,7 +259,12 @@ window.addEventListener('scroll', () => {
 
 /* Cards */
 .producto-img { height: 200px; object-fit: cover; }
-.modal-img { height: 300px; object-fit: cover; border-radius: 6px; }
+.modal-img {
+    max-height: 400px;
+    width: 100%;
+    object-fit: contain;
+    background: #f8f9fa;
+}
 
 /* Responsive */
 @media(max-width:768px){
